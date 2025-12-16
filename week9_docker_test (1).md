@@ -19,6 +19,7 @@ Create the following file structure:
 
 ```
 week9_docker/
+├── .gitignore
 ├── server1/
 │   ├── Dockerfile
 │   ├── .dockerignore
@@ -33,8 +34,8 @@ week9_docker/
 │   ├── requirements.txt
 │   ├── db/
 │   │   └── shopping_list.json    # Development only - ignored in Docker
-│   └── data/
-│       └── backup_shopping_list.json    # Development only - bind mounted in Docker
+│   └── data/                     # Bonus only
+│       └── backup_shopping_list.json    # Bonus - bind mounted in Docker
 ├── docker_commands.md
 └── seed_data.tar                 # Provided - use to seed the volume
 ```
@@ -111,11 +112,12 @@ Create a FastAPI server with the following specifications:
    - Create a named volume called `fastapi-db`
    - Seed the volume with the provided `seed_data.tar` file using Docker Desktop
    - Build the image with tag `shopping-server1:v1`
+     - **Note**: Build only the `server1/` directory, not the entire codebase
    - Run the container with the volume mounted to `/app/db`
 
 ---
 
-## Part 2: Server 2 - Extended Shopping List API with Bind Mount (30 points)
+## Part 2: Server 2 - Shopping List API with Shared Volume (30 points)
 
 ### Requirements
 
@@ -127,15 +129,11 @@ Create a second FastAPI server with the following specifications:
 |--------|----------|-------------|
 | GET | `/items` | Returns all items from the volume storage |
 | POST | `/items` | Adds a new item to the volume storage |
-| GET | `/backup` | Returns all items from the bind mount storage (`data/backup_shopping_list.json`) |
-| POST | `/backup/save` | Saves current items from volume to bind mount |
 
 #### Data Storage
 
-- **Development**: `./db/shopping_list.json` (local file for main storage)
-- **Development**: `./data/backup_shopping_list.json` (local file for backup storage)
+- **Development**: `./db/shopping_list.json` (local file)
 - **Deployment - Volume**: `/app/db/shopping_list.json` (same `fastapi-db` volume as Server 1)
-- **Deployment - Bind Mount**: `/app/data/backup_shopping_list.json` (bind mount from `./data/` on host)
 
 ### Tasks
 
@@ -145,28 +143,60 @@ Create a second FastAPI server with the following specifications:
 
 2. **Create `server2/.dockerignore`** (3 points)
    - Exclude the `db/` folder from the Docker image
-   - Exclude the `data/` folder from the Docker image
-   - Both will be provided via mounts in deployment
+   - The database will be provided via volume mount in deployment
 
-3. **Create `server2/data/backup_shopping_list.json`** (2 points)
+3. **Create `server2/main.py`** (10 points)
+   - Implement both endpoints
+   - The `GET /items` endpoint should return all items as a list
+   - The `POST /items` endpoint should accept `name` and `quantity`, auto-generate an `id`, and add the item
+   - Handle the case where the JSON file doesn't exist (create it with an empty list)
+
+4. **Create `server2/requirements.txt`** (3 points)
+   - Include all necessary dependencies
+
+5. **Create `server2/Dockerfile`** (7 points)
+   - Similar to Server 1's Dockerfile
+
+6. **Build and Run** (5 points)
+   - Build the image with tag `shopping-server2:v1`
+     - **Note**: Build only the `server2/` directory, not the entire codebase
+   - Run the container with the same `fastapi-db` volume mounted to `/app/db`
+
+---
+
+## Bonus: Backup Feature with Bind Mount (15 points)
+
+Extend Server 2 to include backup functionality using a bind mount.
+
+### Additional Endpoints
+
+| Method | Endpoint | Description |
+|--------|----------|-------------|
+| GET | `/backup` | Returns all items from the bind mount storage (`data/backup_shopping_list.json`) |
+| POST | `/backup/save` | Saves current items from volume to bind mount |
+
+### Additional Data Storage
+
+- **Development**: `./data/backup_shopping_list.json` (local file for backup storage)
+- **Deployment - Bind Mount**: `/app/data/backup_shopping_list.json` (bind mount from `./data/` on host)
+
+### Tasks
+
+1. **Create `server2/data/backup_shopping_list.json`** (2 points)
    - Initialize with an empty array: `[]`
    - This file will be used for backup storage (bind mounted in deployment)
 
-4. **Create `server2/main.py`** (10 points)
-   - Implement all four endpoints
+2. **Update `server2/.dockerignore`** (2 points)
+   - Also exclude the `data/` folder from the Docker image
+   - It will be provided via bind mount in deployment
+
+3. **Update `server2/main.py`** (6 points)
+   - Add the two backup endpoints
    - The `/backup` endpoint reads from `data/backup_shopping_list.json`
    - The `/backup/save` endpoint copies data from `db/shopping_list.json` to `data/backup_shopping_list.json`
    - Include proper error handling
 
-5. **Create `server2/requirements.txt`** (3 points)
-   - Include all necessary dependencies
-
-6. **Create `server2/Dockerfile`** (5 points)
-   - Similar to Server 1's Dockerfile
-   - Ensure both mount points are accessible
-
-7. **Build and Run** (5 points)
-   - Build the image with tag `shopping-server2:v1`
+4. **Update Run Command** (5 points)
    - Run the container with:
      - The same `fastapi-db` volume mounted to `/app/db`
      - A bind mount from `./server2/data` to `/app/data`
@@ -188,6 +218,8 @@ Create a second FastAPI server with the following specifications:
 | Server 1 Implementation | 30 |
 | Server 2 Implementation | 30 |
 | **Total** | **60** |
+| Bonus: Backup Feature | +15 |
+| **Max Total** | **75** |
 
 ---
 
